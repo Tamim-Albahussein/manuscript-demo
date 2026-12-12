@@ -1106,6 +1106,10 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ name, email, password })
         });
+        if (!result.account || !['customer', 'reviewer', 'admin'].includes(result.account.role) ||
+            typeof result.token !== 'string' || !result.token) {
+          throw new Error('The app server is outdated. Restart app.py, then refresh this page.');
+        }
         sessionStorage.setItem('manuscriptToken', result.token);
         activeAccount = result.account;
         setupWorkspace();
