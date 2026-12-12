@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manuscript — Research Paper Assistant</title>
+  <style>
+    :root {
+      --ink: #17211f;
+      --muted: #71807c;
+      --line: #e7ece9;
+      --soft: #f6f8f7;
+      --white: #ffffff;
+      --green: #1f6f5c;
+      --green-dark: #175849;
+      --green-pale: #edf5f1;
+      --gold: #c99957;
+      --blue-pale: #edf3f7;
+      --red-pale: #f9eeee;
+      --red: #b95454;
+      --shadow: 0 12px 32px rgba(26, 52, 44, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--ink);
+      background: #f4f7f5;
+      font-size: 14px;
+    }
+
+    button, input, textarea { font: inherit; }
+    button { cursor: pointer; }
+
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 238px 1fr;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      background: var(--white);
+      border-right: 1px solid var(--line);
+      padding: 26px 18px 20px;
+      display: flex;
+      flex-direction: column;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 0 8px 28px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--green);
+      color: white;
+      display: grid;
+      place-items: center;
+      box-shadow: inset 0 0 0 7px rgba(255,255,255,.08);
+    }
+
+    .brand-mark svg { width: 18px; }
+
+    .nav { display: grid; gap: 5px; }
+
+    .nav-item {
+      height: 44px;
+      border: 0;
+      border-radius: 9px;
+      background: transparent;
+      color: #66736f;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 12px;
+      text-align: left;
+      transition: .18s ease;
+    }
+
+    .nav-item:hover { background: var(--soft); color: var(--ink); }
+    .nav-item.active {
+      background: var(--green-pale);
+      color: var(--green-dark);
+      font-weight: 700;
+    }
+
+    .nav-item svg { width: 18px; height: 18px; }
+
+    .sidebar-bottom {
+      margin-top: auto;
+      border-top: 1px solid var(--line);
+      padding-top: 16px;
+    }
+
+    .profile-mini {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 8px;
+      cursor: pointer;
+    }
+
+    .avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: #dde8e3;
+      color: var(--green-dark);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      border: 2px solid var(--white);
+      box-shadow: 0 0 0 1px var(--line);
+    }
+
+    .profile-mini strong { display: block; font-size: 13px; }
+    .profile-mini span { color: var(--muted); font-size: 12px; }
+
+    .main {
+      min-width: 0;
+      background:
+        radial-gradient(circle at 90% 0%, rgba(215,229,222,.42), transparent 22%),
+        #f7f9f8;
+    }
+
+    .topbar {
+      height: 78px;
+      background: rgba(255,255,255,.86);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 42px;
+      position: sticky;
+      top: 0;
+      z-index: 15;
+    }
+
+    .search {
+      width: min(400px, 42vw);
+      height: 42px;
+      border: 1px solid var(--line);
+      background: var(--white);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 0 13px;
+      color: #9aa5a1;
+    }
+
+    .search svg { width: 17px; }
+    .search input { border: 0; outline: 0; width: 100%; color: var(--ink); }
+    .search input::placeholder { color: #9da7a3; }
+
+    .top-actions { display: flex; align-items: center; gap: 10px; }
+
+    .icon-button {
+      width: 40px;
+      height: 40px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: var(--white);
+      color: #6d7975;
+      display: grid;
+      place-items: center;
+    }
+
+    .icon-button svg { width: 18px; }
+    .icon-button.has-dot { position: relative; }
+    .icon-button.has-dot::after {
+      content: "";
+      position: absolute;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #d08d48;
+      border: 2px solid white;
+      right: 8px;
+      top: 7px;
+    }
+
+    .content { padding: 34px 42px 48px; max-width: 1480px; margin: 0 auto; }
+
+    .page-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      margin-bottom: 26px;
+    }
+
+    .eyebrow {
+      color: var(--green);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      font-size: 11px;
+      font-weight: 800;
+      margin-bottom: 7px;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 34px;
+      line-height: 1.1;
+      letter-spacing: -1px;
+    }
+
+    .primary-button {
+      height: 44px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--green);
+      color: white;
+      padding: 0 17px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 750;
+      box-shadow: 0 7px 16px rgba(31,111,92,.16);
+      transition: .18s ease;
+    }
+
+    .primary-button:hover { background: var(--green-dark); transform: translateY(-1px); }
+    .primary-button svg { width: 17px; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 18px;
+      min-height: 118px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .stat-top { display: flex; align-items: center; justify-content: space-between; }
+    .stat-label { color: var(--muted); font-size: 12px; font-weight: 700; }
+    .stat-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      background: var(--green-pale);
+      color: var(--green);
+    }
+    .stat-icon svg { width: 17px; }
+    .stat-icon.blue { background: var(--blue-pale); color: #55758a; }
+    .stat-icon.gold { background: #fbf4e9; color: #a66e31; }
+    .stat-value { font-family: Georgia, serif; font-size: 27px; font-weight: 700; }
+
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) minmax(280px, .65fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      height: 62px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .panel-header h2 {
+      margin: 0;
+      font-family: Georgia, serif;
+      font-size: 18px;
+    }
+
+    .text-button {
+      border: 0;
+      background: transparent;
+      color: var(--green);
+      font-weight: 800;
+      font-size: 12px;
+    }
+
+    table { width: 100%; border-collapse: collapse; }
+    th {
+      height: 38px;
+      color: #87928f;
+      background: #fafbfa;
+      text-align: left;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: .7px;
+      font-weight: 800;
+    }
+    th, td { padding: 0 20px; }
+    td { height: 66px; border-top: 1px solid var(--line); }
+    tbody tr { transition: .15s ease; }
+    tbody tr:hover { background: #fbfcfb; }
+
+    .paper-name { display: flex; align-items: center; gap: 10px; }
+    .document-icon {
+      width: 34px;
+      height: 40px;
+      border: 1px solid #dde5e1;
+      border-radius: 5px;
+      background: #f8faf9;
+      display: grid;
+      place-items: center;
+      color: var(--green);
+      flex: 0 0 auto;
+    }
+    .document-icon svg { width: 16px; }
+    .paper-name strong {
+      display: block;
+      max-width: 260px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: 13px;
+    }
+    .paper-name span { color: var(--muted); font-size: 11px; }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 999px;
+      padding: 6px 9px;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .status::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .status.review { color: #526f82; background: var(--blue-pale); }
+    .status.feedback { color: #227159; background: var(--green-pale); }
+    .status.pending { color: #9a7040; background: #fbf3e6; }
+    .status.revision { color: #7a657c; background: #f3edf4; }
+
+    .row-action {
+      border: 0;
+      background: transparent;
+      color: #87928f;
+      font-size: 18px;
+      width: 30px;
+      height: 30px;
+    }
+
+    .activity { padding: 5px 20px 16px; }
+    .activity-item {
+      display: grid;
+      grid-template-columns: 34px 1fr;
+      gap: 10px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .activity-item:last-child { border-bottom: 0; }
+    .activity-dot {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--green-pale);
+      color: var(--green);
+      display: grid;
+      place-items: center;
+    }
+    .activity-dot svg { width: 15px; }
+    .activity-item strong { display: block; font-size: 12px; margin-bottom: 4px; }
+    .activity-item p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+    .activity-item time { display: block; color: #a1aaa7; font-size: 10px; margin-top: 5px; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 31, 28, .38);
+      backdrop-filter: blur(4px);
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: min(560px, 100%);
+      background: white;
+      border-radius: 14px;
+      box-shadow: 0 24px 70px rgba(12,31,25,.22);
+      overflow: hidden;
+      animation: modalIn .22s ease;
+    }
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(12px) scale(.98); }
+      to { opacity: 1; transform: none; }
+    }
+
+    .modal-head {
+      height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 22px;
+      border-bottom: 1px solid var(--line);
+    }
+    .modal-head h2 { margin: 0; font-family: Georgia, serif; font-size: 21px; }
+    .close-button { border: 0; background: transparent; color: #87928f; font-size: 22px; }
+    .modal-body { padding: 22px; }
+
+    .field { margin-bottom: 16px; }
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+    .field input {
+      width: 100%;
+      height: 44px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0 12px;
+      outline: 0;
+    }
+    .field input:focus { border-color: #83ac9e; box-shadow: 0 0 0 3px rgba(31,111,92,.08); }
+    .field textarea {
+      display: block;
+      width: 100%;
+      min-height: 180px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 12px;
+      outline: 0;
+      resize: vertical;
+      line-height: 1.5;
+    }
+    .field textarea:focus { border-color: #83ac9e; box-shadow: 0 0 0 3px rgba(31,111,92,.08); }
+    .feedback-details { margin-top: 8px; max-width: 340px; }
+    .feedback-details summary { color: var(--green); cursor: pointer; font-size: 11px; font-weight: 800; }
+    .feedback-details p { margin: 7px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; white-space: normal; }
+
+    .dropzone {
+      height: 150px;
+      border: 1.5px dashed #b9c8c2;
+      border-radius: 10px;
+      background: #fafcfb;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      color: var(--muted);
+    }
+    .dropzone.dragover { border-color: var(--green); background: var(--green-pale); }
+    .dropzone svg { width: 28px; color: var(--green); margin-bottom: 8px; }
+    .dropzone strong { display: block; color: var(--ink); margin-bottom: 4px; }
+    .dropzone span { font-size: 11px; }
+    #fileInput { display: none; }
+
+    .modal-foot {
+      height: 76px;
+      border-top: 1px solid var(--line);
+      padding: 0 22px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 9px;
+    }
+    .secondary-button {
+      height: 44px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: white;
+      color: #5d6965;
+      padding: 0 16px;
+      font-weight: 800;
+    }
+
+    .toast {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      z-index: 100;
+      background: #173a31;
+      color: white;
+      border-radius: 9px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+      transform: translateY(90px);
+      opacity: 0;
+      transition: .25s ease;
+      font-weight: 700;
+    }
+    .toast.show { transform: none; opacity: 1; }
+
+    .mobile-menu { display: none; }
+    .auth-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background:
+        radial-gradient(circle at 82% 18%, rgba(197,218,208,.55), transparent 24%),
+        linear-gradient(135deg, #edf3ef 0%, #f8faf9 58%, #edf3f7 100%);
+      display: grid;
+      grid-template-columns: 1fr 480px;
+      transition: .35s ease;
+    }
+    .auth-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .auth-story {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 52px 64px;
+    }
+    .auth-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: Georgia, serif;
+      font-size: 23px;
+      font-weight: 700;
+    }
+    .auth-quote {
+      max-width: 560px;
+      padding-bottom: 80px;
+    }
+    .auth-quote .eyebrow { margin-bottom: 18px; }
+    .auth-quote h2 {
+      margin: 0 0 18px;
+      max-width: 540px;
+      font-family: Georgia, serif;
+      font-size: clamp(38px, 5vw, 62px);
+      line-height: 1.03;
+      letter-spacing: -2px;
+    }
+    .auth-quote p { max-width: 470px; color: var(--muted); line-height: 1.7; }
+    .auth-panel {
+      margin: 20px;
+      border: 1px solid rgba(231,236,233,.9);
+      border-radius: 18px;
+      background: rgba(255,255,255,.94);
+      box-shadow: 0 24px 70px rgba(40,75,62,.12);
+      display: grid;
+      align-content: center;
+      padding: 44px;
+    }
+    .auth-panel h1 {
+      font-size: 34px;
+      margin-bottom: 8px;
+    }
+    .auth-subtitle { color: var(--muted); margin: 0 0 22px; line-height: 1.5; }
+    .auth-actions { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
+    .auth-switch { border: 0; background: transparent; color: var(--green); font-weight: 800; }
+    .auth-note {
+      margin-top: 18px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #faf7ef;
+      color: #7d693f;
+      font-size: 11px;
+      line-height: 1.5;
+    }
+    .auth-note.error { background: var(--red-pale); color: var(--red); }
+    .department-field select {
+      width: 100%;
+      height: 44px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0 12px;
+      background: white;
+      color: var(--ink);
+    }
+    .review-action {
+      border: 0;
+      border-radius: 7px;
+      background: var(--green-pale);
+      color: var(--green-dark);
+      padding: 8px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .review-action:disabled { opacity: .6; cursor: wait; }
+    @media (max-width: 720px) {
+      .modal .primary-button span { display: inline; }
+    }
+    .demo-payment-copy {
+      border-radius: 9px;
+      padding: 14px;
+      background: var(--green-pale);
+      color: var(--green-dark);
+      line-height: 1.5;
+    }
+    .payment-demo {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .payment-summary {
+      grid-column: 1 / -1;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: var(--soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px;
+    }
+    .payment-summary strong { display: block; }
+    .payment-summary span { color: var(--muted); font-size: 11px; }
+    .demo-badge {
+      color: #9a7040;
+      background: #fbf3e6;
+      border-radius: 999px;
+      padding: 5px 8px;
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+    }
+    .payment-success {
+      display: none;
+      text-align: center;
+      padding: 20px 10px 8px;
+    }
+    .payment-success.show { display: block; }
+    .success-ring {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: var(--green-pale);
+      color: var(--green);
+      display: grid;
+      place-items: center;
+      margin: 0 auto 14px;
+      font-size: 28px;
+    }
+    .payment-success h3 { margin: 0 0 6px; font-family: Georgia, serif; font-size: 22px; }
+    .payment-success p { margin: 0; color: var(--muted); }
+
+    @media (max-width: 1100px) {
+      .auth-screen { grid-template-columns: 1fr 430px; }
+      .auth-story { padding: 40px; }
+      .app { grid-template-columns: 78px 1fr; }
+      .sidebar { padding-inline: 12px; }
+      .brand { justify-content: center; padding-inline: 0; }
+      .brand-name, .nav-item span, .profile-mini div:not(.avatar) { display: none; }
+      .nav-item { justify-content: center; padding: 0; }
+      .profile-mini { justify-content: center; padding-inline: 0; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .dashboard-grid { grid-template-columns: 1fr; }
+      .activity-panel { display: none; }
+    }
+
+    @media (max-width: 720px) {
+      .auth-screen { display: block; overflow-y: auto; }
+      .auth-story { display: none; }
+      .auth-panel { min-height: calc(100vh - 32px); margin: 16px; padding: 28px 20px; }
+      .app { display: block; }
+      .sidebar {
+        position: fixed;
+        left: -240px;
+        width: 238px;
+        transition: .25s ease;
+        box-shadow: var(--shadow);
+      }
+      .sidebar.open { left: 0; }
+      .brand-name, .nav-item span, .profile-mini div:not(.avatar) { display: block; }
+      .brand { justify-content: flex-start; padding-inline: 8px; }
+      .nav-item { justify-content: flex-start; padding: 0 12px; }
+      .profile-mini { justify-content: flex-start; padding-inline: 8px; }
+      .topbar { height: 68px; padding: 0 16px; }
+      .mobile-menu { display: grid; }
+      .search { width: 44px; justify-content: center; }
+      .search input { display: none; }
+      .content { padding: 24px 16px 40px; }
+      .page-header { align-items: center; }
+      h1 { font-size: 28px; }
+      .primary-button span { display: none; }
+      .primary-button { width: 44px; justify-content: center; padding: 0; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .stat-card { min-height: 105px; padding: 14px; }
+      .panel { overflow-x: auto; }
+      table { min-width: 620px; }
+    }
+  </style>
+</head>
+<body>
+  <section class="auth-screen" id="authScreen" aria-label="Account access">
+    <div class="auth-story">
+      <div class="auth-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4.5h10a2 2 0 0 1 2 2v13H7a2 2 0 0 1-2-2z"/><path d="M8 8h6M8 11h6M8 14h4"/></svg>
+        </div>
+        Manuscript
+      </div>
+      <div class="auth-quote">
+        <div class="eyebrow">Expert academic review</div>
+        <h2>Better papers begin with better feedback.</h2>
+        <p>Submit your manuscript, work with an expert reviewer, and follow every revision in one clear workspace.</p>
+      </div>
+    </div>
+    <div class="auth-panel">
+      <h1 id="authTitle">Welcome back</h1>
+      <p class="auth-subtitle" id="authSubtitle">Sign in to continue to your workspace.</p>
+      <div class="field" id="nameField" style="display:none">
+        <label for="authName">Full name</label>
+        <input id="authName" type="text" placeholder="Your full name">
+      </div>
+      <div class="field">
+        <label for="authEmail">Email address</label>
+        <input id="authEmail" type="email" placeholder="name@example.com">
+      </div>
+      <div class="field">
+        <label for="authPassword">Password</label>
+        <input id="authPassword" type="password" placeholder="At least 6 characters">
+      </div>
+      <div class="auth-actions">
+        <button class="auth-switch" id="authSwitch" type="button">Create an account</button>
+        <button class="primary-button" id="authSubmit" type="button">Sign in</button>
+      </div>
+      <div class="auth-note" id="authMessage">One sign-in for everyone. New accounts are Customers. Demo password: demo123.<br>Reviewers: reviewer@demo.com and reviewer.education@demo.com · Admin: admin@demo.com</div>
+    </div>
+  </section>
+
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4.5h10a2 2 0 0 1 2 2v13H7a2 2 0 0 1-2-2z"/><path d="M8 8h6M8 11h6M8 14h4"/></svg>
+        </div>
+        <span class="brand-name">Manuscript</span>
+      </div>
+
+      <nav class="nav" aria-label="Main navigation">
+        <button class="nav-item active" data-view="Dashboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-view="My papers">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2h9l4 4v16H6z"/><path d="M15 2v5h5M9 12h7M9 16h7"/></svg>
+          <span>My papers</span>
+        </button>
+        <button class="nav-item" data-view="Reviews">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16v12H8l-4 4z"/><path d="M8 8h8M8 12h5"/></svg>
+          <span>Reviews</span>
+        </button>
+        <button class="nav-item" data-view="Payments">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg>
+          <span>Payments</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <button class="nav-item" data-view="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 1.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2H12V20a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L7.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 6 14H5.8v-2H6a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1L9 7.2l.1.1A1.7 1.7 0 0 0 11 7.6a1.7 1.7 0 0 0 1-1.6v-.2h2V6a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1 1.8 1.8-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v2H20a1.7 1.7 0 0 0-.6 1z"/></svg>
+          <span>Settings</span>
+        </button>
+        <div class="profile-mini">
+          <div class="avatar">AR</div>
+          <div>
+            <strong>Ahmed Rahman</strong>
+            <span>Researcher</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="icon-button mobile-menu" id="mobileMenu" aria-label="Open menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <label class="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg>
+          <input id="searchInput" type="search" placeholder="Search papers, feedback, or reviews">
+        </label>
+        <div class="top-actions">
+          <button class="icon-button" aria-label="Messages">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v12H8l-4 4z"/><path d="M8 9h8M8 13h5"/></svg>
+          </button>
+          <button class="icon-button has-dot" aria-label="Notifications">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9zM10 21h4"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="content">
+        <div class="page-header">
+          <div>
+            <div class="eyebrow">Research workspace</div>
+            <h1 id="pageTitle">Good morning, Ahmed</h1>
+          </div>
+          <button class="primary-button" id="openModal">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+            <span>Submit a paper</span>
+          </button>
+        </div>
+
+        <section class="stats" aria-label="Paper summary">
+          <article class="stat-card">
+            <div class="stat-top">
+              <span class="stat-label">Total papers</span>
+              <div class="stat-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2h9l4 4v16H6z"/><path d="M15 2v5h5"/></svg>
+              </div>
+            </div>
+            <strong class="stat-value" id="totalPapers">0</strong>
+          </article>
+          <article class="stat-card">
+            <div class="stat-top">
+              <span class="stat-label">In review</span>
+              <div class="stat-icon blue">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              </div>
+            </div>
+            <strong class="stat-value" id="reviewPapers">0</strong>
+          </article>
+          <article class="stat-card">
+            <div class="stat-top">
+              <span class="stat-label">Feedback ready</span>
+              <div class="stat-icon gold">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16v12H8l-4 4z"/><path d="M8 8h8M8 12h5"/></svg>
+              </div>
+            </div>
+            <strong class="stat-value" id="readyPapers">0</strong>
+          </article>
+          <article class="stat-card">
+            <div class="stat-top">
+              <span class="stat-label">Revisions</span>
+              <div class="stat-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+              </div>
+            </div>
+            <strong class="stat-value" id="departmentPapers">0</strong>
+          </article>
+        </section>
+
+        <div class="dashboard-grid">
+          <section class="panel">
+            <div class="panel-header">
+              <h2 id="paperTableTitle">Recent papers</h2>
+              <button class="text-button" id="viewAll">View all</button>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Paper</th>
+                  <th id="secondColumnHeading">Department</th>
+                  <th>Status</th>
+                  <th id="fourthColumnHeading">Reviewer</th>
+                  <th id="fifthColumnHeading">Submitted</th>
+                </tr>
+              </thead>
+              <tbody id="paperRows"></tbody>
+            </table>
+          </section>
+
+          <aside class="panel activity-panel">
+            <div class="panel-header">
+              <h2>Recent activity</h2>
+              <button class="text-button">View all</button>
+            </div>
+            <div class="activity">
+              <article class="activity-item">
+                <div class="activity-dot">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+                </div>
+                <div>
+                  <strong>Feedback is ready</strong>
+                  <p>Dr. Alshammari completed your review.</p>
+                  <time>Today, 10:24 AM</time>
+                </div>
+              </article>
+              <article class="activity-item">
+                <div class="activity-dot">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2h9l4 4v16H6z"/><path d="M15 2v5h5"/></svg>
+                </div>
+                <div>
+                  <strong>Revision submitted</strong>
+                  <p>Version 2 was sent for re-review.</p>
+                  <time>Dec 8, 3:16 PM</time>
+                </div>
+              </article>
+              <article class="activity-item">
+                <div class="activity-dot">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg>
+                </div>
+                <div>
+                  <strong>Payment confirmed</strong>
+                  <p>SAR 150 payment was successful.</p>
+                  <time>Dec 7, 11:42 AM</time>
+                </div>
+              </article>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="modalTitle">Submit a paper</h2>
+        <button class="close-button" id="closeModal" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="field">
+          <label for="paperTitle">Paper title</label>
+          <input id="paperTitle" type="text" placeholder="Enter the title of your paper">
+        </div>
+        <div class="field department-field">
+          <label for="paperDepartment">Review department</label>
+          <select id="paperDepartment">
+            <option value="Health Sciences">Health Sciences · Dr. Leila Alshammari</option>
+            <option value="Education">Education · Dr. Omar Nasser</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Paper file</label>
+          <label class="dropzone" id="dropzone" for="fileInput">
+            <div>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M5 15v5h14v-5"/></svg>
+              <strong id="fileName">Choose a file or drag it here</strong>
+              <span>PDF or DOCX · Maximum 10 MB</span>
+            </div>
+          </label>
+          <input id="fileInput" type="file" accept=".pdf,.docx">
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="secondary-button" id="cancelModal">Cancel</button>
+        <button class="primary-button" id="continuePayment">
+          <span>Continue to payment</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="paymentBackdrop" role="dialog" aria-modal="true" aria-labelledby="paymentTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="paymentTitle">Example payment</h2>
+        <button class="close-button" id="closePayment" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body" id="paymentForm">
+        <div class="payment-summary">
+          <div>
+            <strong>Academic paper review</strong>
+            <span id="paymentPaperName">One manuscript · Full expert review</span>
+          </div>
+          <div>
+            <strong>SAR 150</strong>
+            <span class="demo-badge">Demo</span>
+          </div>
+        </div>
+        <div class="demo-payment-copy">
+          This is a demonstration only. Confirming simulates the SAR 150 payment; no card details or real money are involved.
+        </div>
+      </div>
+      <div class="payment-success" id="paymentSuccess">
+        <div class="success-ring">✓</div>
+        <h3>Payment successful</h3>
+        <p>Your demonstration payment was approved.</p>
+      </div>
+      <div class="modal-foot">
+        <button class="secondary-button" id="cancelPayment">Cancel</button>
+        <button class="primary-button" id="confirmPayment">
+          <span>Pay SAR 150</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="feedbackBackdrop" role="dialog" aria-modal="true" aria-labelledby="reviewModalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="reviewModalTitle">Write review feedback</h2>
+        <button class="close-button" id="closeFeedback" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="reviewPaperTitle" class="auth-subtitle"></p>
+        <div class="field">
+          <label for="reviewFeedback">Feedback for the author</label>
+          <textarea id="reviewFeedback" maxlength="5000" placeholder="Share clear, constructive feedback about the manuscript."></textarea>
+        </div>
+        <small>Submitting makes your feedback visible to the customer.</small>
+      </div>
+      <div class="modal-foot">
+        <button class="secondary-button" id="cancelFeedback">Cancel</button>
+        <button class="primary-button" id="submitFeedback"><span>Submit feedback</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Paper submitted successfully</div>
+
+  <script>
+    const modalBackdrop = document.getElementById('modalBackdrop');
+    const openModal = document.getElementById('openModal');
+    const closeModal = document.getElementById('closeModal');
+    const cancelModal = document.getElementById('cancelModal');
+    const fileInput = document.getElementById('fileInput');
+    const dropzone = document.getElementById('dropzone');
+    const fileName = document.getElementById('fileName');
+    const toast = document.getElementById('toast');
+    const sidebar = document.getElementById('sidebar');
+    const authScreen = document.getElementById('authScreen');
+    const paymentBackdrop = document.getElementById('paymentBackdrop');
+    const feedbackBackdrop = document.getElementById('feedbackBackdrop');
+    const authMessage = document.getElementById('authMessage');
+    let authMode = 'login';
+    let activeAccount = null;
+    let paymentSaved = false;
+    let selectedReviewId = null;
+    let toastTimer;
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 3000);
+    }
+
+    async function apiRequest(path, options) {
+      const requestOptions = options || {};
+      requestOptions.headers = Object.assign({}, requestOptions.headers || {});
+      const token = sessionStorage.getItem('manuscriptToken');
+      if (token) requestOptions.headers.Authorization = 'Bearer ' + token;
+      const response = await fetch(path, requestOptions);
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'The request could not be completed');
+      return result;
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[character]);
+    }
+
+    document.getElementById('authSwitch').addEventListener('click', event => {
+      authMode = authMode === 'login' ? 'register' : 'login';
+      document.getElementById('authTitle').textContent = authMode === 'login' ? 'Welcome back' : 'Create account';
+      document.getElementById('authSubtitle').textContent = authMode === 'login'
+        ? 'Sign in to continue to your workspace.'
+        : 'Create a customer account to submit and track papers.';
+      document.getElementById('nameField').style.display = authMode === 'register' ? 'block' : 'none';
+      document.getElementById('authSubmit').textContent = authMode === 'login' ? 'Sign in' : 'Create account';
+      event.target.textContent = authMode === 'login' ? 'Create an account' : 'Back to sign in';
+      authMessage.classList.remove('error');
+      authMessage.innerHTML = 'One sign-in for everyone. New accounts are Customers. Demo password: demo123.<br>Reviewers: reviewer@demo.com and reviewer.education@demo.com · Admin: admin@demo.com';
+    });
+
+    async function enterWorkspace() {
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
+      if (!email || !password) {
+        authMessage.textContent = 'Enter your email address and password to continue.';
+        authMessage.classList.add('error');
+        return;
+      }
+      const name = document.getElementById('authName').value.trim();
+      if (authMode === 'register' && !name) {
+        authMessage.textContent = 'Enter your name to create an account.';
+        authMessage.classList.add('error');
+        return;
+      }
+      try {
+        const result = await apiRequest('/api/' + (authMode === 'register' ? 'register' : 'login'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, email, password })
+        });
+        sessionStorage.setItem('manuscriptToken', result.token);
+        activeAccount = result.account;
+        setupWorkspace();
+        await loadPapers();
+        authScreen.classList.add('hidden');
+      } catch (error) {
+        authMessage.textContent = error.message;
+        authMessage.classList.add('error');
+      }
+    }
+
+    function setupWorkspace() {
+      const roleNames = { customer: 'Customer', reviewer: 'Reviewer', admin: 'Admin' };
+      const selectedRole = activeAccount.role;
+      const displayName = activeAccount.name;
+      document.querySelector('.profile-mini strong').textContent = displayName;
+      document.querySelector('.profile-mini span').textContent = roleNames[selectedRole] +
+        (activeAccount.department ? ' · ' + activeAccount.department : '') + ' · Sign out';
+      document.querySelector('.avatar').textContent = displayName.split(' ').map(part => part[0]).join('').slice(0, 2).toUpperCase();
+      document.getElementById('openModal').style.display = selectedRole === 'customer' ? '' : 'none';
+      document.querySelector('[data-view="My papers"]').style.display = selectedRole === 'customer' ? '' : 'none';
+      document.querySelector('[data-view="Payments"]').style.display = selectedRole === 'customer' ? '' : 'none';
+      document.querySelector('[data-view="Reviews"]').style.display = selectedRole === 'customer' ? 'none' : '';
+
+      if (selectedRole === 'reviewer') {
+        document.getElementById('pageTitle').textContent = 'Assigned reviews';
+        document.querySelector('.eyebrow').textContent = 'Reviewer workspace';
+        document.getElementById('paperTableTitle').textContent = 'Papers assigned to you';
+        document.getElementById('fourthColumnHeading').textContent = 'Customer';
+        document.getElementById('fifthColumnHeading').textContent = 'Review action';
+        document.querySelector('[data-view="Reviews"] span').textContent = 'Assigned reviews';
+        document.getElementById('departmentPapers').previousElementSibling.querySelector('.stat-label').textContent = 'Department queue';
+      } else if (selectedRole === 'admin') {
+        document.getElementById('pageTitle').textContent = 'All submissions';
+        document.querySelector('.eyebrow').textContent = 'Administrator workspace';
+        document.getElementById('paperTableTitle').textContent = 'All submissions';
+        document.getElementById('fourthColumnHeading').textContent = 'Reviewer';
+        document.getElementById('fifthColumnHeading').textContent = 'Review action';
+        document.querySelector('[data-view="Reviews"] span').textContent = 'All submissions';
+        document.getElementById('departmentPapers').previousElementSibling.querySelector('.stat-label').textContent = 'Departments';
+      } else {
+        document.getElementById('pageTitle').textContent = 'Good morning, ' + displayName.split(' ')[0];
+        document.querySelector('.eyebrow').textContent = 'Research workspace';
+        document.getElementById('paperTableTitle').textContent = 'My papers';
+        document.getElementById('fourthColumnHeading').textContent = 'Reviewer';
+        document.getElementById('fifthColumnHeading').textContent = 'Submitted';
+        document.getElementById('departmentPapers').previousElementSibling.querySelector('.stat-label').textContent = 'Assigned reviewers';
+      }
+    }
+
+    async function loadPapers() {
+      const result = await apiRequest('/api/papers');
+      const papers = result.papers;
+      const rows = document.getElementById('paperRows');
+      rows.innerHTML = '';
+      papers.forEach(paper => {
+        const statusText = paper.status === 'feedback_ready' ? 'Feedback ready' : 'In review';
+        const statusClass = paper.status === 'feedback_ready' ? 'feedback' : 'review';
+        const fourthValue = activeAccount.role === 'reviewer' ? paper.customer :
+          (activeAccount.role === 'admin' ? (paper.reviewer || 'Unassigned') : (paper.reviewer || 'Pending assignment'));
+        const reviewAction = activeAccount.role === 'reviewer' && paper.status === 'in_review'
+          ? '<button class="review-action" data-review-id="' + paper.id + '">Write feedback</button>'
+          : '';
+        const fileAction = paper.hasFile
+          ? '<button class="review-action" data-file-id="' + paper.id + '" data-file-name="' + escapeHtml(paper.fileName) + '">Open paper</button>'
+          : '';
+        const feedbackDetails = paper.feedback
+          ? '<details class="feedback-details"><summary>Read reviewer feedback</summary><p>' +
+            escapeHtml(paper.feedback).replace(/\r?\n/g, '<br>') + '</p></details>'
+          : '';
+        const row = document.createElement('tr');
+        row.innerHTML =
+          '<td><div class="paper-name"><div class="document-icon">PDF</div><div><strong>' +
+          escapeHtml(paper.title) + '</strong><span>' + escapeHtml(paper.fileName) + '</span></div></div></td>' +
+          '<td>' + escapeHtml(paper.department) + '</td>' +
+          '<td><span class="status ' + statusClass + '">' + statusText + '</span></td>' +
+          '<td>' + escapeHtml(fourthValue) + '</td>' +
+          '<td>' + new Date(paper.createdAt).toLocaleDateString() + ' ' + fileAction + ' ' +
+          reviewAction + feedbackDetails + '</td>';
+        rows.appendChild(row);
+      });
+      if (!papers.length) {
+        rows.innerHTML = '<tr><td colspan="5">No papers yet. Submit a manuscript to get started.</td></tr>';
+      }
+      document.getElementById('totalPapers').textContent = papers.length;
+      document.getElementById('reviewPapers').textContent = papers.filter(paper => paper.status === 'in_review').length;
+      document.getElementById('readyPapers').textContent = papers.filter(paper => paper.status === 'feedback_ready').length;
+      document.getElementById('departmentPapers').textContent =
+        activeAccount.role === 'reviewer' ? papers.length :
+          new Set(papers.map(paper => activeAccount.role === 'admin' ? paper.department : paper.reviewer).filter(Boolean)).size;
+    }
+
+    document.getElementById('authSubmit').addEventListener('click', enterWorkspace);
+    document.getElementById('authPassword').addEventListener('keydown', event => {
+      if (event.key === 'Enter') enterWorkspace();
+    });
+    document.querySelector('.profile-mini').addEventListener('click', () => {
+      sessionStorage.removeItem('manuscriptToken');
+      location.reload();
+    });
+
+    function showPayment() {
+      const title = document.getElementById('paperTitle').value.trim();
+      if (title) document.getElementById('paymentPaperName').textContent = title;
+      document.getElementById('paymentForm').style.display = 'grid';
+      document.getElementById('paymentSuccess').classList.remove('show');
+      document.getElementById('cancelPayment').style.display = '';
+      document.getElementById('confirmPayment').style.display = '';
+      document.getElementById('confirmPayment').innerHTML = '<span>Pay SAR 150</span>';
+      paymentSaved = false;
+      paymentBackdrop.classList.add('open');
+    }
+    function hidePayment() { paymentBackdrop.classList.remove('open'); }
+    document.getElementById('closePayment').addEventListener('click', hidePayment);
+    document.getElementById('cancelPayment').addEventListener('click', hidePayment);
+    paymentBackdrop.addEventListener('click', event => {
+      if (event.target === paymentBackdrop) hidePayment();
+    });
+
+    function hideFeedback() {
+      feedbackBackdrop.classList.remove('open');
+      selectedReviewId = null;
+    }
+    document.getElementById('closeFeedback').addEventListener('click', hideFeedback);
+    document.getElementById('cancelFeedback').addEventListener('click', hideFeedback);
+    feedbackBackdrop.addEventListener('click', event => {
+      if (event.target === feedbackBackdrop) hideFeedback();
+    });
+    document.getElementById('submitFeedback').addEventListener('click', async event => {
+      const feedback = document.getElementById('reviewFeedback').value.trim();
+      if (!feedback) {
+        showToast('Write feedback before submitting the review');
+        document.getElementById('reviewFeedback').focus();
+        return;
+      }
+      if (feedback.length > 5000 || !selectedReviewId) {
+        showToast('Feedback must be 5,000 characters or fewer');
+        return;
+      }
+      const button = event.currentTarget;
+      button.disabled = true;
+      try {
+        await apiRequest('/api/papers/' + selectedReviewId + '/review', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ feedback })
+        });
+        hideFeedback();
+        await loadPapers();
+        showToast('Feedback sent to the customer');
+      } catch (error) {
+        showToast(error.message);
+      } finally {
+        button.disabled = false;
+      }
+    });
+    document.getElementById('confirmPayment').addEventListener('click', async event => {
+      if (paymentSaved) {
+        hidePayment();
+        hideModal();
+        document.getElementById('paperTitle').value = '';
+        fileInput.value = '';
+        fileName.textContent = 'Choose a file or drag it here';
+        showToast('Demo payment approved · Paper sent to its reviewer');
+        return;
+      }
+      const button = event.currentTarget;
+      button.disabled = true;
+      try {
+        const file = fileInput.files[0];
+        const fileData = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result).split(',')[1]);
+          reader.onerror = () => reject(new Error('Could not read the selected file'));
+          reader.readAsDataURL(file);
+        });
+        await apiRequest('/api/papers', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: document.getElementById('paperTitle').value.trim(),
+            department: document.getElementById('paperDepartment').value,
+            fileName: file.name,
+            fileData
+          })
+        });
+        await loadPapers();
+        paymentSaved = true;
+        document.getElementById('paymentForm').style.display = 'none';
+        document.getElementById('paymentSuccess').classList.add('show');
+        document.querySelector('#paymentSuccess p').textContent = 'Your demo payment and paper submission were recorded.';
+        document.getElementById('cancelPayment').style.display = 'none';
+        button.innerHTML = '<span>Done</span>';
+      } catch (error) {
+        showToast(error.message);
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    function showModal() { modalBackdrop.classList.add('open'); document.getElementById('paperTitle').focus(); }
+    function hideModal() { modalBackdrop.classList.remove('open'); }
+    openModal.addEventListener('click', showModal);
+    closeModal.addEventListener('click', hideModal);
+    cancelModal.addEventListener('click', hideModal);
+    modalBackdrop.addEventListener('click', (event) => {
+      if (event.target === modalBackdrop) hideModal();
+    });
+
+    function updateSelectedFile(file) {
+      if (!file) return;
+      if (!/\.(pdf|docx)$/i.test(file.name) || file.size > 10 * 1024 * 1024) {
+        showToast('Choose a PDF or DOCX file smaller than 10 MB');
+        return;
+      }
+      fileName.textContent = file.name;
+    }
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files.length) updateSelectedFile(fileInput.files[0]);
+    });
+
+    ['dragenter', 'dragover'].forEach(name => dropzone.addEventListener(name, event => {
+      event.preventDefault();
+      dropzone.classList.add('dragover');
+    }));
+    ['dragleave', 'drop'].forEach(name => dropzone.addEventListener(name, event => {
+      event.preventDefault();
+      dropzone.classList.remove('dragover');
+    }));
+    dropzone.addEventListener('drop', event => {
+      if (event.dataTransfer.files.length) {
+        const file = event.dataTransfer.files[0];
+        updateSelectedFile(file);
+        if (/\.(pdf|docx)$/i.test(file.name) && file.size <= 10 * 1024 * 1024) {
+          const transfer = new DataTransfer();
+          transfer.items.add(file);
+          fileInput.files = transfer.files;
+        }
+      }
+    });
+
+    document.getElementById('continuePayment').addEventListener('click', () => {
+      const title = document.getElementById('paperTitle').value.trim();
+      const file = fileInput.files[0];
+      if (!title || title.length > 250) {
+        document.getElementById('paperTitle').focus();
+        showToast('Enter a paper title of 250 characters or fewer');
+        return;
+      }
+      if (!file) {
+        showToast('Choose a PDF or DOCX file before continuing');
+        return;
+      }
+      if (!/\.(pdf|docx)$/i.test(file.name) || file.size > 10 * 1024 * 1024) {
+        showToast('Choose a PDF or DOCX file smaller than 10 MB');
+        return;
+      }
+      hideModal();
+      showPayment();
+    });
+
+    document.querySelectorAll('.nav-item').forEach(item => {
+      item.addEventListener('click', () => {
+        document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
+        item.classList.add('active');
+        const view = item.dataset.view;
+        if (view) document.getElementById('pageTitle').textContent = view === 'Dashboard'
+          ? (activeAccount.role === 'customer' ? 'Good morning, ' + activeAccount.name.split(' ')[0] :
+            (activeAccount.role === 'reviewer' ? 'Assigned reviews' : 'All submissions'))
+          : view;
+        sidebar.classList.remove('open');
+      });
+    });
+
+    document.getElementById('mobileMenu').addEventListener('click', () => sidebar.classList.toggle('open'));
+
+    document.getElementById('searchInput').addEventListener('input', event => {
+      const term = event.target.value.toLowerCase();
+      document.querySelectorAll('#paperRows tr').forEach(row => {
+        row.style.display = row.textContent.toLowerCase().includes(term) ? '' : 'none';
+      });
+    });
+
+    document.getElementById('viewAll').addEventListener('click', () => {
+      document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
+      document.querySelector('[data-view="My papers"]').classList.add('active');
+      document.getElementById('pageTitle').textContent = 'My papers';
+    });
+
+    document.getElementById('paperRows').addEventListener('click', async event => {
+      const button = event.target.closest('[data-review-id]');
+      if (button) {
+        selectedReviewId = button.dataset.reviewId;
+        document.getElementById('reviewPaperTitle').textContent =
+          button.closest('tr').querySelector('.paper-name strong').textContent;
+        document.getElementById('reviewFeedback').value = '';
+        feedbackBackdrop.classList.add('open');
+        document.getElementById('reviewFeedback').focus();
+        return;
+      }
+      const fileButton = event.target.closest('[data-file-id]');
+      if (!fileButton) return;
+      fileButton.disabled = true;
+      try {
+        const response = await fetch('/api/papers/' + fileButton.dataset.fileId + '/file', {
+          headers: { Authorization: 'Bearer ' + sessionStorage.getItem('manuscriptToken') }
+        });
+        if (!response.ok) {
+          const result = await response.json();
+          throw new Error(result.error || 'Unable to open the paper');
+        }
+        const fileUrl = URL.createObjectURL(await response.blob());
+        const link = document.createElement('a');
+        link.href = fileUrl;
+        link.download = fileButton.dataset.fileName || 'manuscript';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(fileUrl), 1000);
+      } catch (error) {
+        showToast(error.message);
+      } finally {
+        fileButton.disabled = false;
+      }
+    });
+
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        hideModal();
+        hidePayment();
+        hideFeedback();
+      }
+    });
+  </script>
+</body>
+</html>
